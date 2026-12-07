@@ -72,14 +72,20 @@ else:
             m1.metric("Productos distintos", f"{len(filtrado)}")
             m2.metric("Unidades vendidas", f"{int(filtrado['Total vendidas'].sum())}")
             if not filtrado.empty:
-                m3.metric("Producto más vendido", f"{int(filtrado['Total vendidas'].max())} uds")
+                mas_vendido = filtrado.iloc[0]
+                m3.metric(
+                    "Producto más vendido",
+                    f"{mas_vendido['id_producto']}",
+                    f"{int(mas_vendido['Total vendidas'])} uds",
+                    delta_color="off",
+                )
 
             st.subheader("Top 15 productos por unidades vendidas")
             top = filtrado.head(15)
             st.altair_chart(
                 alt.Chart(top).mark_bar(color="#FF4B4B").encode(
                     x=alt.X("Total vendidas:Q", title="Unidades"),
-                    y=alt.Y("id_producto:N", sort="-x", title=None),
+                    y=alt.Y("id_producto:N", sort="-x", title="Producto (id)"),
                     tooltip=["id_producto", "Total vendidas"],
                 ),
                 use_container_width=True,
