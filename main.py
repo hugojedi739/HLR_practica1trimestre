@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import altair as alt
@@ -26,14 +27,16 @@ st.write(
 # al abrir la conexión.
 def ejecutar_query(sql: str, params: tuple = ()) -> pd.DataFrame:
     """Ejecuta una consulta parametrizada sobre test.db y devuelve un DataFrame."""
-    with sqlite3.connect(DB_PATH) as conexion:
+    with closing(sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)) as conexion:
         return pd.read_sql_query(sql, conexion, params=params)
 
 
 QUERY_VENTAS = """
-SELECT SUM(su.quantity) as 'Total vendidas', su.product_id as 'id_producto'
+SELECT SUM(su.quantity) AS 'Total vendidas',
+       COALESCE(p.product_name, su.product_id) AS 'Producto'
 FROM sales_uuid su
-GROUP by su.product_id;
+LEFT JOIN products_uuid p ON p.product_id = su.product_id
+GROUP BY su.product_id;
 """
 
 
@@ -75,7 +78,7 @@ else:
                 mas_vendido = filtrado.iloc[0]
                 m3.metric(
                     "Producto más vendido",
-                    f"{mas_vendido['id_producto']}",
+                    f"{mas_vendido['Producto']}",
                     f"{int(mas_vendido['Total vendidas'])} uds",
                     delta_color="off",
                 )
@@ -85,8 +88,8 @@ else:
             st.altair_chart(
                 alt.Chart(top).mark_bar(color="#FF4B4B").encode(
                     x=alt.X("Total vendidas:Q", title="Unidades"),
-                    y=alt.Y("id_producto:N", sort="-x", title="Producto (id)"),
-                    tooltip=["id_producto", "Total vendidas"],
+                    y=alt.Y("Producto:N", sort="-x", title="Producto"),
+                    tooltip=["Producto", "Total vendidas"],
                 ),
                 use_container_width=True,
             )
