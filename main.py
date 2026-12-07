@@ -39,6 +39,15 @@ LEFT JOIN products_uuid p ON p.product_id = su.product_id
 GROUP BY su.product_id;
 """
 
+QUERY_FECHAS = """
+SELECT
+    CASE WHEN transaction_date IS NULL THEN 'Sin fecha' ELSE 'Con fecha' END AS estado,
+    COUNT(*) AS pedidos
+FROM sales_uuid
+GROUP BY estado
+ORDER BY pedidos DESC;
+"""
+
 
 @st.cache_data(ttl=60, show_spinner="Consultando test.db...")
 def cargar_ventas() -> pd.DataFrame:
@@ -108,3 +117,30 @@ else:
         if st.button("🔄 Recargar datos de test.db"):
             cargar_ventas.clear()
             st.rerun()
+
+# =====================================================================
+# SECCIÓN: CALIDAD DE LOS DATOS (pedidos con y sin fecha)
+# =====================================================================
+st.header("Calidad de los datos: pedidos con y sin fecha")
+
+if DB_PATH.exists():
+    try:
+        fechas = ejecutar_query(QUERY_FECHAS)
+    except sqlite3.Error as e:
+        st.error(f"Error al consultar la base de datos: {e}")
+        fechas = None
+
+    if fechas is not None:
+        base = alt.Chart(fechas).encode(
+            x=alt.X("estado:N", sort="-y", title="Estado de la fecha"),
+            y=alt.Y("pedidos:Q", title="Número de pedidos"),
+        )
+        barras = base.mark_bar().encode(
+            color=alt.Color("estado:N", legend=None),
+            tooltip=["estado", "pedidos"],
+        )
+        numeros = base.mark_text(dy=-8).encode(text="pedidos:Q")
+        st.altair_chart(barras + numeros, use_container_width=True)
+
+        with st.expander("Ver consulta SQL ejecutada"):
+            st.code(QUERY_FECHAS, language="sql")
