@@ -48,6 +48,20 @@ GROUP BY estado
 ORDER BY pedidos DESC;
 """
 
+QUERY_ULTIMO_MES = """
+SELECT
+    substr(su.transaction_date, 1, 10) AS dia,
+    COALESCE(p.product_name, su.product_id) AS producto,
+    SUM(su.quantity) AS unidades
+FROM sales_uuid su
+LEFT JOIN products_uuid p ON p.product_id = su.product_id
+WHERE su.transaction_date IS NOT NULL
+  AND substr(su.transaction_date, 1, 7) =
+      (SELECT substr(MAX(transaction_date), 1, 7) FROM sales_uuid)
+GROUP BY dia, producto
+ORDER BY dia, unidades DESC;
+"""
+
 
 @st.cache_data(ttl=60, show_spinner="Consultando test.db...")
 def cargar_ventas() -> pd.DataFrame:
@@ -144,3 +158,46 @@ if DB_PATH.exists():
 
         with st.expander("Ver consulta SQL ejecutada"):
             st.code(QUERY_FECHAS, language="sql")
+
+# =====================================================================
+# SECCIÓN: UNIDADES VENDIDAS POR PRODUCTO EN EL ÚLTIMO MES CON DATOS
+# =====================================================================
+st.header("Unidades vendidas por producto en el último mes con datos")
+
+if DB_PATH.exists():
+    try:
+        ultimo_mes = ejecutar_query(QUERY_ULTIMO_MES)
+    except sqlite3.Error as e:
+        st.error(f"Error al consultar la base de datos: {e}")
+        ultimo_mes = None
+
+    if ultimo_mes is not None:
+        if ultimo_mes.empty:
+            st.info("No hay ventas con fecha en la base de datos.")
+        else:
+            st.altair_chart(
+                alt.Chart(ultimo_mes).mark_bar().encode(
+                    x=alt.X("dia:O", sort="ascending", title="Día"),
+                    y=alt.Y("unidades:Q", title="Unidades vendidas"),
+                    color=alt.Color("producto:N", legend=alt.Legend(title="Producto")),
+                    tooltip=[
+                        alt.Tooltip("dia:O", title="Día"),
+                        alt.Tooltip("producto:N", title="Producto"),
+                        alt.Tooltip("unidades:Q", title="Unidades"),
+                    ],
+                ),
+                use_container_width=True,
+            )
+
+            mes = ultimo_mes["dia"].iloc[0][:7]
+            total_unidades = int(ultimo_mes["unidades"].sum())
+            dias_con_datos = ultimo_mes["dia"].nunique()
+            st.info(
+                f"El último mes con datos es **{mes}**. En ese mes solo hay "
+                f"**{total_unidades} unidades vendidas** repartidas en "
+                f"**{dias_con_datos} día(s)** con ventas registradas; por eso la "
+                "gráfica muestra pocas barras."
+            )
+
+        with st.expander("Ver consulta SQL ejecutada"):
+            st.code(QUERY_ULTIMO_MES, language="sql")
