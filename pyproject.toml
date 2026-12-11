@@ -1,7 +1,7 @@
 [project]
 name = "tienda-dashboard"
 version = "0.1.0"
-description = "Add your description here"
+description = "Panel de Streamlit que muestra las ventas de la tienda a partir de consultas SQL sobre test.db."
 readme = "README.md"
 authors = [
     { name = "hugojedi739", email = "hugojedi888@gmail.com" }
