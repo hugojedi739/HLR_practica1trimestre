@@ -10,7 +10,7 @@ DB_PATH = Path(__file__).parent / "test.db"
 
 # Configuración de la página
 st.set_page_config(
-    page_title="Panel de ventas",
+    page_title="Panel de ventas – Hugo López Rodríguez",
     page_icon="🛒",
     layout="wide",
 )
