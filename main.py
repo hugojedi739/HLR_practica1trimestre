@@ -40,7 +40,7 @@ def ejecutar_query(sql: str, params: tuple = ()) -> pd.DataFrame:
 
 QUERY_VENTAS = """
 SELECT SUM(su.quantity) AS 'Total vendidas',
-       COALESCE(p.product_name, su.product_id) AS 'Producto'
+       CASE WHEN p.product_name IS NULL THEN su.product_id ELSE p.product_name END AS 'Producto'
 FROM sales_uuid su
 LEFT JOIN products_uuid p ON p.product_id = su.product_id
 GROUP BY su.product_id;
@@ -58,7 +58,7 @@ ORDER BY pedidos DESC;
 QUERY_ULTIMO_MES = """
 SELECT
     substr(su.transaction_date, 1, 10) AS dia,
-    COALESCE(p.product_name, su.product_id) AS producto,
+    CASE WHEN p.product_name IS NULL THEN su.product_id ELSE p.product_name END AS producto,
     SUM(su.quantity) AS unidades
 FROM sales_uuid su
 LEFT JOIN products_uuid p ON p.product_id = su.product_id
@@ -71,7 +71,7 @@ ORDER BY dia, unidades DESC;
 
 QUERY_CATEGORIAS = """
 SELECT
-    COALESCE(p.category, 'Sin categoría') AS categoria,
+    CASE WHEN p.category IS NULL THEN 'Sin categoría' ELSE p.category END AS categoria,
     SUM(su.quantity) AS unidades
 FROM sales_uuid su
 LEFT JOIN products_uuid p ON p.product_id = su.product_id
