@@ -62,6 +62,16 @@ GROUP BY dia, producto
 ORDER BY dia, unidades DESC;
 """
 
+QUERY_CATEGORIAS = """
+SELECT
+    COALESCE(p.category, 'Sin categoría') AS categoria,
+    SUM(su.quantity) AS unidades
+FROM sales_uuid su
+LEFT JOIN products_uuid p ON p.product_id = su.product_id
+GROUP BY categoria
+ORDER BY unidades DESC;
+"""
+
 
 @st.cache_data(ttl=60, show_spinner="Consultando test.db...")
 def cargar_ventas() -> pd.DataFrame:
@@ -201,3 +211,51 @@ if DB_PATH.exists():
 
         with st.expander("Ver consulta SQL ejecutada"):
             st.code(QUERY_ULTIMO_MES, language="sql")
+
+# =====================================================================
+# SECCIÓN: VENTAS POR CATEGORÍA (todo el histórico)
+# =====================================================================
+st.header("Ventas por categoría (todo el histórico)")
+
+if DB_PATH.exists():
+    try:
+        categorias = ejecutar_query(QUERY_CATEGORIAS)
+    except sqlite3.Error as e:
+        st.error(f"Error al consultar la base de datos: {e}")
+        categorias = None
+
+    if categorias is not None:
+        if categorias.empty:
+            st.info("La consulta no devolvió resultados.")
+        else:
+            categorias["porcentaje"] = (
+                categorias["unidades"] / categorias["unidades"].sum()
+            )
+            orden_categorias = categorias.sort_values(
+                "unidades", ascending=False
+            )["categoria"].tolist()
+
+            st.write(
+                "Esta gráfica cuenta **todas** las ventas registradas, "
+                "incluidos los pedidos sin fecha."
+            )
+            st.altair_chart(
+                alt.Chart(categorias).mark_arc(innerRadius=60).encode(
+                    theta=alt.Theta("unidades:Q", stack=True),
+                    color=alt.Color(
+                        "categoria:N",
+                        sort=orden_categorias,
+                        legend=alt.Legend(title="Categoría"),
+                    ),
+                    order=alt.Order("unidades:Q", sort="descending"),
+                    tooltip=[
+                        alt.Tooltip("categoria:N", title="Categoría"),
+                        alt.Tooltip("unidades:Q", title="Unidades"),
+                        alt.Tooltip("porcentaje:Q", title="Porcentaje", format=".1%"),
+                    ],
+                ),
+                use_container_width=True,
+            )
+
+        with st.expander("Ver consulta SQL ejecutada"):
+            st.code(QUERY_CATEGORIAS, language="sql")
