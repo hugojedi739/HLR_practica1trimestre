@@ -15,7 +15,7 @@ He realizado una página web con Streamlit para que el jefe de una tienda, sin c
 
 ## Cómo instalar (How to install)
 
-Requisitos: tener instalado **uv** o **Podman**. No hace falta nada más.
+Requisitos: tener instalado uv o Podman (y git si quieres clonar el repositorio; si no, puedes descargar el ZIP).
 
 Para obtener el código, clona el repositorio:
 

@@ -4,16 +4,10 @@ FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
 # Carpeta de trabajo dentro del contenedor (se crea si no existe)
 WORKDIR /app
 
-# Copia solo los ficheros de dependencias para aprovechar la caché de capas
-COPY pyproject.toml uv.lock ./
-
-# Instala las dependencias exactas del lock, sin instalar todavía el proyecto
-RUN uv sync --frozen --no-install-project
-
-# Copia el resto del código del proyecto (main.py, test.db, ...)
+# Copia todo el proyecto (main.py, test.db, pyproject.toml, uv.lock...)
 COPY . .
 
-# Termina la sincronización instalando también el propio proyecto
+# Instala las dependencias exactas de uv.lock y el propio proyecto
 RUN uv sync --frozen
 
 # Documenta que la app escucha en el puerto 8501 (el de Streamlit)

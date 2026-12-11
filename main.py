@@ -1,5 +1,4 @@
 import sqlite3
-from contextlib import closing
 from pathlib import Path
 
 import altair as alt
@@ -32,10 +31,12 @@ COLOR_PRINCIPAL = "#4C78A8"
 # --- BASE DE DATOS (SQLite) ---
 # SQLite no necesita un servidor: es un motor embebido que lee test.db directamente
 # al abrir la conexión.
-def ejecutar_query(sql: str, params: tuple = ()) -> pd.DataFrame:
-    """Ejecuta una consulta parametrizada sobre test.db y devuelve un DataFrame."""
-    with closing(sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)) as conexion:
-        return pd.read_sql_query(sql, conexion, params=params)
+def ejecutar_query(sql):
+    """Ejecuta una consulta sobre test.db y devuelve un DataFrame."""
+    conexion = sqlite3.connect(DB_PATH)
+    datos = pd.read_sql_query(sql, conexion)
+    conexion.close()
+    return datos
 
 
 QUERY_VENTAS = """
@@ -80,11 +81,6 @@ ORDER BY unidades DESC;
 """
 
 
-@st.cache_data(ttl=60, show_spinner="Consultando test.db...")
-def cargar_ventas() -> pd.DataFrame:
-    return ejecutar_query(QUERY_VENTAS)
-
-
 # =====================================================================
 # SECCIÓN: UNIDADES VENDIDAS POR PRODUCTO (consulta SQL sobre test.db)
 # =====================================================================
@@ -94,7 +90,7 @@ if not DB_PATH.exists():
     st.error(f"No se encuentra la base de datos en `{DB_PATH}`.")
 else:
     try:
-        ventas = cargar_ventas()
+        ventas = ejecutar_query(QUERY_VENTAS)
     except sqlite3.Error as e:
         st.error(f"Error al consultar la base de datos: {e}")
         ventas = None
