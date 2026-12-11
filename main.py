@@ -17,9 +17,16 @@ st.set_page_config(
 
 st.title("Panel de ventas de la tienda – Hugo López Rodríguez")
 st.write(
-    "Resumen de las ventas de la tienda: aquí puede ver qué productos se venden más "
-    "y cuántas unidades se han vendido en total."
+    "Esta página tiene cuatro secciones: unidades vendidas por producto, calidad de "
+    "los datos (pedidos con y sin fecha), ventas del último mes con datos y ventas "
+    "por categoría."
 )
+
+# --- ESTILO COMÚN DE LAS GRÁFICAS ---
+# Misma paleta en todas las gráficas: "tableau20" tiene 20 colores distintos.
+ESQUEMA_COLORES = "tableau20"
+# Color para las gráficas de una sola serie (es el primer color de tableau20).
+COLOR_PRINCIPAL = "#4C78A8"
 
 
 # --- BASE DE DATOS (SQLite) ---
@@ -119,28 +126,30 @@ else:
             st.subheader("Top 15 productos por unidades vendidas")
             top = filtrado.head(15)
             st.altair_chart(
-                alt.Chart(top).mark_bar(color="#FF4B4B").encode(
-                    x=alt.X("Total vendidas:Q", title="Unidades"),
+                alt.Chart(top).mark_bar(color=COLOR_PRINCIPAL).encode(
+                    x=alt.X(
+                        "Total vendidas:Q",
+                        title="Unidades",
+                        axis=alt.Axis(labelAngle=0),
+                    ),
                     y=alt.Y("Producto:N", sort="-x", title="Producto"),
                     tooltip=["Producto", "Total vendidas"],
                 ),
                 use_container_width=True,
             )
 
-            st.dataframe(filtrado, use_container_width=True, hide_index=True)
+            # Producto primero: es lo que el lector busca antes que la cifra.
+            tabla = filtrado[["Producto", "Total vendidas"]]
+            st.dataframe(tabla, use_container_width=True, hide_index=True)
             st.download_button(
                 "⬇️ Descargar resultados (CSV)",
-                filtrado.to_csv(index=False).encode("utf-8"),
+                tabla.to_csv(index=False).encode("utf-8"),
                 file_name="ventas_por_producto.csv",
                 mime="text/csv",
             )
 
         with st.expander("Ver consulta SQL ejecutada"):
             st.code(QUERY_VENTAS.strip(), language="sql")
-
-        if st.button("🔄 Recargar datos de test.db"):
-            cargar_ventas.clear()
-            st.rerun()
 
 # =====================================================================
 # SECCIÓN: CALIDAD DE LOS DATOS (pedidos con y sin fecha)
@@ -156,11 +165,20 @@ if DB_PATH.exists():
 
     if fechas is not None:
         base = alt.Chart(fechas).encode(
-            x=alt.X("estado:N", sort="-y", title="Estado de la fecha"),
+            x=alt.X(
+                "estado:N",
+                sort="-y",
+                title="Estado de la fecha",
+                axis=alt.Axis(labelAngle=0),
+            ),
             y=alt.Y("pedidos:Q", title="Número de pedidos"),
         )
         barras = base.mark_bar().encode(
-            color=alt.Color("estado:N", legend=None),
+            color=alt.Color(
+                "estado:N",
+                scale=alt.Scale(scheme=ESQUEMA_COLORES),
+                legend=None,
+            ),
             tooltip=["estado", "pedidos"],
         )
         numeros = base.mark_text(dy=-8).encode(text="pedidos:Q")
@@ -186,10 +204,23 @@ if DB_PATH.exists():
             st.info("No hay ventas con fecha en la base de datos.")
         else:
             st.altair_chart(
-                alt.Chart(ultimo_mes).mark_bar().encode(
-                    x=alt.X("dia:O", sort="ascending", title="Día"),
-                    y=alt.Y("unidades:Q", title="Unidades vendidas"),
-                    color=alt.Color("producto:N", legend=alt.Legend(title="Producto")),
+                alt.Chart(ultimo_mes).mark_bar(size=60).encode(
+                    x=alt.X(
+                        "dia:O",
+                        sort="ascending",
+                        title="Día",
+                        axis=alt.Axis(labelAngle=0),
+                    ),
+                    y=alt.Y(
+                        "unidades:Q",
+                        title="Unidades vendidas",
+                        axis=alt.Axis(format="d", tickMinStep=1),
+                    ),
+                    color=alt.Color(
+                        "producto:N",
+                        scale=alt.Scale(scheme=ESQUEMA_COLORES),
+                        legend=alt.Legend(title="Producto"),
+                    ),
                     tooltip=[
                         alt.Tooltip("dia:O", title="Día"),
                         alt.Tooltip("producto:N", title="Producto"),
@@ -245,6 +276,7 @@ if DB_PATH.exists():
                     color=alt.Color(
                         "categoria:N",
                         sort=orden_categorias,
+                        scale=alt.Scale(scheme=ESQUEMA_COLORES),
                         legend=alt.Legend(title="Categoría"),
                     ),
                     order=alt.Order("unidades:Q", sort="descending"),
