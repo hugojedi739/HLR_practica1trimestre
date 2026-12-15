@@ -10,7 +10,7 @@ He realizado una página web con Streamlit para que el jefe de una tienda, sin c
 | --- | --- |
 | Unidades vendidas por producto | Métricas generales, el top 15 de productos más vendidos y una tabla filtrable que se puede descargar en CSV. |
 | Calidad de los datos: pedidos con y sin fecha | Cuántos pedidos tienen fecha y cuántos no. |
-| Unidades vendidas por producto en el último mes con datos | Unidades vendidas cada día de ese mes, con un color por producto. |
+| Unidades vendidas por producto en los últimos 30 días con datos | Unidades vendidas cada día de los 30 días anteriores a la última venta, con un color por producto. |
 | Ventas por categoría (todo el histórico) | Gráfica de tarta con las unidades de cada categoría, incluidos los pedidos sin fecha. |
 
 ## Cómo instalar (How to install)
