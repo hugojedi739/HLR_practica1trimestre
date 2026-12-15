@@ -15,7 +15,7 @@ He realizado una página web con Streamlit para que el jefe de una tienda, sin c
 
 ## Cómo instalar (How to install)
 
-Requisitos: tener instalado uv o Podman (y git si quieres clonar el repositorio; si no, puedes descargar el ZIP).
+Requisitos: tener instalado uv, Podman o Docker (y git si quieres clonar el repositorio; si no, puedes descargar el ZIP).
 
 Para obtener el código, clona el repositorio:
 
@@ -45,7 +45,16 @@ podman run --rm -p 8501:8501 tienda-dashboard
 
 La primera vez, podman build descarga la imagen base, así que tarda unos minutos.
 
-En ambos casos, abre http://localhost:8501 en el navegador.
+**Opción C: con Docker**
+
+```bash
+docker build -t tienda-dashboard .
+docker run --rm -p 8501:8501 tienda-dashboard
+```
+
+Igual que con Podman, la primera vez docker build descarga la imagen base y tarda unos minutos. Docker tiene que estar arrancado (en Windows, abre Docker Desktop antes).
+
+En todos los casos, abre http://localhost:8501 en el navegador.
 
 > **Nota:** si `localhost` no abre (pasa en WSL), usa http://127.0.0.1:8501.
 
