@@ -17,7 +17,7 @@ st.set_page_config(
 st.title("Panel de ventas de la tienda – Hugo López Rodríguez")
 st.write(
     "Esta página tiene cuatro secciones: unidades vendidas por producto, calidad de "
-    "los datos (pedidos con y sin fecha), ventas del último mes con datos y ventas "
+    "los datos (pedidos con y sin fecha), ventas de los últimos 30 días con datos y ventas "
     "por categoría."
 )
 
@@ -56,7 +56,7 @@ GROUP BY estado
 ORDER BY pedidos DESC;
 """
 
-QUERY_ULTIMO_MES = """
+QUERY_ULTIMOS_30_DIAS = """
 SELECT
     substr(su.transaction_date, 1, 10) AS dia,
     CASE WHEN p.product_name IS NULL THEN su.product_id ELSE p.product_name END AS producto,
@@ -64,8 +64,8 @@ SELECT
 FROM sales_uuid su
 LEFT JOIN products_uuid p ON p.product_id = su.product_id
 WHERE su.transaction_date IS NOT NULL
-  AND substr(su.transaction_date, 1, 7) =
-      (SELECT substr(MAX(transaction_date), 1, 7) FROM sales_uuid)
+  AND date(su.transaction_date) >
+      date((SELECT MAX(transaction_date) FROM sales_uuid), '-30 days')
 GROUP BY dia, producto
 ORDER BY dia, unidades DESC;
 """
@@ -184,23 +184,23 @@ if DB_PATH.exists():
             st.code(QUERY_FECHAS, language="sql")
 
 # =====================================================================
-# SECCIÓN: UNIDADES VENDIDAS POR PRODUCTO EN EL ÚLTIMO MES CON DATOS
+# SECCIÓN: UNIDADES VENDIDAS POR PRODUCTO EN LOS ÚLTIMOS 30 DÍAS CON DATOS
 # =====================================================================
-st.header("Unidades vendidas por producto en el último mes con datos")
+st.header("Unidades vendidas por producto en los últimos 30 días con datos")
 
 if DB_PATH.exists():
     try:
-        ultimo_mes = ejecutar_query(QUERY_ULTIMO_MES)
+        ultimos_30 = ejecutar_query(QUERY_ULTIMOS_30_DIAS)
     except sqlite3.Error as e:
         st.error(f"Error al consultar la base de datos: {e}")
-        ultimo_mes = None
+        ultimos_30 = None
 
-    if ultimo_mes is not None:
-        if ultimo_mes.empty:
+    if ultimos_30 is not None:
+        if ultimos_30.empty:
             st.info("No hay ventas con fecha en la base de datos.")
         else:
             st.altair_chart(
-                alt.Chart(ultimo_mes).mark_bar(size=60).encode(
+                alt.Chart(ultimos_30).mark_bar(size=60).encode(
                     x=alt.X(
                         "dia:O",
                         sort="ascending",
@@ -226,18 +226,17 @@ if DB_PATH.exists():
                 use_container_width=True,
             )
 
-            mes = ultimo_mes["dia"].iloc[0][:7]
-            total_unidades = int(ultimo_mes["unidades"].sum())
-            dias_con_datos = ultimo_mes["dia"].nunique()
+            ultimo_dia = ultimos_30["dia"].max()
+            total_unidades = int(ultimos_30["unidades"].sum())
+            dias_con_datos = ultimos_30["dia"].nunique()
             st.info(
-                f"El último mes con datos es **{mes}**. En ese mes solo hay "
-                f"**{total_unidades} unidades vendidas** repartidas en "
-                f"**{dias_con_datos} día(s)** con ventas registradas; por eso la "
-                "gráfica muestra pocas barras."
+                f"Se muestran los 30 días anteriores a la última venta registrada "
+                f"(**{ultimo_dia}**): **{total_unidades} unidades vendidas** en "
+                f"**{dias_con_datos} día(s)** con ventas."
             )
 
         with st.expander("Ver consulta SQL ejecutada"):
-            st.code(QUERY_ULTIMO_MES, language="sql")
+            st.code(QUERY_ULTIMOS_30_DIAS, language="sql")
 
 # =====================================================================
 # SECCIÓN: VENTAS POR CATEGORÍA (todo el histórico)
